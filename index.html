@@ -3,161 +3,247 @@
 <head>
 <meta charset="utf-8">
 <title>ServeEase – Local Service Booking</title>
-<meta name="claude:search" content="ServeEase is a local service booking website. Customers search electricians, plumbers, cleaners and appliance technicians, book fixed slots and review work. Providers accept or reject requests, and an admin approves providers. Looks like a clean marketplace app, similar to Urban Company.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e5ee;--acc:#4f46e5;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#1a1e33;--ink:#eef0fa;--mut:#a3aac2;--line:#2c3252;--acc:#818cf8;--on:#0f1220;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1220;--card:#1a1e33;--ink:#eef0fa;--mut:#a3aac2;--line:#2c3252;--acc:#818cf8;--on:#0f1220;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e5ee;--acc:#4f46e5;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#1a1e33;--ink:#eef0fa;--mut:#a3aac2;--line:#2c3252;--acc:#818cf8;--on:#0f1220;color-scheme:dark}}
 body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
 .mut{color:var(--mut)}
 .btn{background:var(--acc);color:var(--on);border-radius:10px;padding:.45rem .9rem;font-weight:600;font-size:.875rem}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn2{border:1px solid var(--line);border-radius:10px;padding:.4rem .8rem;font-size:.875rem}
+.btn2:disabled{opacity:.45;cursor:not-allowed}
 .btn2.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .in{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .75rem;width:100%;color:var(--ink)}
-.hd{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:30}
+.hd{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script type="text/babel">
 const {useState,useEffect}=React;
-const CATS=['Electrician','Plumber','Cleaner','Appliance Technician'];
+
+// ===== CHANGE THIS after you deploy the backend (for example your Render link) =====
+const API='http://localhost:5000';
+
 const AREAS=['Palayamkottai','Tirunelveli Town','Melapalayam','Vannarpettai'];
-const SL=['22 Dec, 10:00 AM','22 Dec, 2:00 PM','23 Dec, 10:00 AM','23 Dec, 4:00 PM','24 Dec, 11:00 AM'];
 const COL={Requested:'bg-amber-600',Accepted:'bg-blue-600','In Progress':'bg-violet-600',Completed:'bg-green-700',Rejected:'bg-red-700',Cancelled:'bg-slate-600'};
-const CUST={c1:'Priya',c2:'Arun'};
-const now=()=>new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-const P0=[
- {id:'p1',name:'Ravi Electricals',cat:'Electrician',area:'Palayamkottai',price:350,rating:4.8,slots:SL.slice(0,4),ok:true},
- {id:'p2',name:'Spark Home Care',cat:'Electrician',area:'Tirunelveli Town',price:300,rating:4.5,slots:SL.slice(1,5),ok:true},
- {id:'p3',name:'AquaFix Plumbing',cat:'Plumber',area:'Melapalayam',price:400,rating:4.7,slots:SL.slice(0,3),ok:true},
- {id:'p4',name:'Murugan Plumbers',cat:'Plumber',area:'Palayamkottai',price:350,rating:4.3,slots:SL.slice(2,5),ok:true},
- {id:'p5',name:'Sparkle Cleaners',cat:'Cleaner',area:'Vannarpettai',price:600,rating:4.9,slots:SL.slice(0,5),ok:true},
- {id:'p6',name:'Fresh Nest Cleaning',cat:'Cleaner',area:'Tirunelveli Town',price:550,rating:4.4,slots:SL.slice(1,4),ok:true},
- {id:'p7',name:'CoolTech Appliances',cat:'Appliance Technician',area:'Palayamkottai',price:450,rating:4.6,slots:SL.slice(0,4),ok:true},
- {id:'p8',name:'Quick Repair Hub',cat:'Appliance Technician',area:'Melapalayam',price:400,rating:0,slots:SL.slice(0,3),ok:false}];
-const H=(s,by)=>({s,t:'20 Dec, 9:00 AM',by});
-const B0=[
- {id:'b1',cid:'c1',pid:'p1',slot:SL[0],addr:'12, Gandhi Nagar',status:'Requested',hist:[H('Requested','Priya')]},
- {id:'b2',cid:'c2',pid:'p1',slot:SL[0],addr:'5, Market Road',status:'Requested',hist:[H('Requested','Arun')]},
- {id:'b3',cid:'c1',pid:'p3',slot:SL[0],addr:'12, Gandhi Nagar',status:'Completed',hist:[H('Requested','Priya'),H('Accepted','AquaFix Plumbing'),H('In Progress','AquaFix Plumbing'),H('Completed','AquaFix Plumbing')]}];
+const fmt=s=>new Date(s).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const store={
+  get:k=>{try{return localStorage.getItem(k)}catch{return null}},
+  set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}
+};
+
+// One helper for every call to the backend
+async function api(path,opt={}){
+  const t=store.get('se_token'),auth=t&&!path.startsWith('/api/auth/login');
+  let r;
+  try{
+    r=await fetch(API+path,{method:opt.method||'GET',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+t}:{})},body:opt.body?JSON.stringify(opt.body):undefined});
+  }catch{throw new Error('Cannot reach the server. Check that the backend is running and the API link is correct.')}
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&auth){store.set('se_token',null);store.set('se_user',null);location.reload()}
+  if(!r.ok)throw new Error(d.error||'Request failed');
+  return d;
+}
+function useLoad(fn,deps){
+  const [s,setS]=useState({data:null,err:'',loading:true});
+  const run=()=>{setS(x=>({...x,loading:true,err:''}));fn().then(d=>setS({data:d,err:'',loading:false})).catch(e=>setS({data:null,err:e.message,loading:false}))};
+  useEffect(()=>{run()},deps);
+  return {...s,reload:run};
+}
+
 const Badge=({s})=><span className={`text-xs text-white px-2 py-0.5 rounded-full whitespace-nowrap ${COL[s]}`}>{s}</span>;
 const Empty=({t})=><div className="card p-8 text-center mut">{t}</div>;
+const Err=({t,retry})=>t?<div className="card p-3 mb-3 text-red-500 text-sm flex justify-between gap-2"><span>{t}</span>{retry&&<button className="btn2" onClick={retry}>Retry</button>}</div>:null;
+const Wait=()=><div className="card p-8 text-center mut">Loading… the first load can take up to a minute on free hosting.</div>;
 
-function Feedback({b,kind,onSend}){
- const [r,setR]=useState(5),[t,setT]=useState(''),[open,setOpen]=useState(false);
- if(!open) return <button className="btn2" onClick={()=>setOpen(true)}>{kind==='review'?'Write review':'Report issue'}</button>;
- return <div className="w-full mt-2 space-y-2">
-  {kind==='review'&&<div className="flex gap-1">{[1,2,3,4,5].map(n=><button key={n} onClick={()=>setR(n)} className={`btn2 ${n<=r?'on':''}`}>★</button>)}</div>}
-  <input className="in" placeholder={kind==='review'?'How was the service?':'Describe the problem'} value={t} onChange={e=>setT(e.target.value)}/>
-  <button className="btn" disabled={!t.trim()} onClick={()=>{onSend(b.id,r,t);setOpen(false)}}>Submit</button></div>;
+function Feedback({kind,onSend}){
+  const [r,setR]=useState(5),[t,setT]=useState(''),[open,setOpen]=useState(false);
+  if(!open)return <button className="btn2" onClick={()=>setOpen(true)}>{kind==='review'?'Write review':'Report issue'}</button>;
+  return <div className="w-full mt-2 space-y-2">
+    {kind==='review'&&<div className="flex gap-1">{[1,2,3,4,5].map(n=><button key={n} onClick={()=>setR(n)} className={`btn2 ${n<=r?'on':''}`}>★</button>)}</div>}
+    <input className="in" placeholder={kind==='review'?'How was the service? (optional)':'Describe the problem'} value={t} onChange={e=>setT(e.target.value)}/>
+    <button className="btn" disabled={kind==='issue'&&t.trim().length<5} onClick={async()=>{if(await onSend(r,t))setOpen(false)}}>Submit</button></div>;
 }
 
-function Discover({providers,bookings,user,onBook}){
- const [q,setQ]=useState(''),[cat,setCat]=useState('All'),[area,setArea]=useState('All'),[pg,setPg]=useState(1),[sel,setSel]=useState(null),[slot,setSlot]=useState(''),[addr,setAddr]=useState('');
- const list=providers.filter(p=>p.ok&&(cat==='All'||p.cat===cat)&&(area==='All'||p.area===area)&&p.name.toLowerCase().includes(q.toLowerCase()));
- const pages=Math.max(1,Math.ceil(list.length/4)),shown=list.slice((pg-1)*4,pg*4);
- const taken=(p,s)=>bookings.some(b=>b.pid===p.id&&b.slot===s&&['Accepted','In Progress','Completed'].includes(b.status));
- const close=()=>{setSel(null);setSlot('');setAddr('')};
- return <div>
-  <div className="rounded-2xl p-6 sm:p-10 mb-6" style={{background:'var(--acc)',color:'var(--on)'}}>
-   <h1 className="text-2xl sm:text-4xl font-bold">Trusted help, a few taps away</h1>
-   <p className="mt-2 opacity-90">Find electricians, plumbers, cleaners and appliance technicians near you.</p>
-   <input className="in mt-4 max-w-md" placeholder="Search providers by name" value={q} onChange={e=>{setQ(e.target.value);setPg(1)}}/></div>
-  <div className="flex flex-wrap gap-2 mb-3">{['All',...CATS].map(c=><button key={c} className={`btn2 ${cat===c?'on':''}`} onClick={()=>{setCat(c);setPg(1)}}>{c}</button>)}</div>
-  <select className="in max-w-xs mb-5" value={area} onChange={e=>{setArea(e.target.value);setPg(1)}}><option value="All">All areas</option>{AREAS.map(a=><option key={a}>{a}</option>)}</select>
-  {shown.length===0?<Empty t="No providers match your search. Try another filter."/>:
-  <div className="grid sm:grid-cols-2 gap-4">{shown.map(p=><div key={p.id} className="card p-4 flex flex-col gap-2">
-   <div className="flex justify-between gap-2"><div><div className="font-semibold">{p.name}</div><div className="text-sm mut">{p.cat} · {p.area}</div></div><div className="font-semibold">★ {p.rating}</div></div>
-   <div className="flex justify-between items-center mt-1"><span className="mut text-sm">From ₹{p.price} · pay after service</span><button className="btn" onClick={()=>setSel(p)}>View and book</button></div></div>)}</div>}
-  <div className="flex items-center justify-center gap-3 mt-6"><button className="btn2" disabled={pg<=1} onClick={()=>setPg(pg-1)}>Previous</button><span className="mut text-sm">Page {pg} of {pages}</span><button className="btn2" disabled={pg>=pages} onClick={()=>setPg(pg+1)}>Next</button></div>
-  {sel&&<div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3" style={{background:'rgba(0,0,0,.55)'}} onClick={close}>
-   <div className="card p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
-    <div className="flex justify-between"><h2 className="text-xl font-bold">{sel.name}</h2><button onClick={close} aria-label="Close">✕</button></div>
-    <p className="mut text-sm mb-3">{sel.cat} · {sel.area} · ₹{sel.price} per visit · ★ {sel.rating}</p>
-    {user.role!=='customer'?<p className="mut">Log in as a customer to book this provider.</p>:<>
-     <div className="font-semibold mb-2">Choose a slot</div>
-     <div className="flex flex-wrap gap-2 mb-3">{sel.slots.map(s=><button key={s} disabled={taken(sel,s)} className={`btn2 ${slot===s?'on':''}`} onClick={()=>setSlot(s)}>{s}{taken(sel,s)?' (booked)':''}</button>)}</div>
-     <input className="in mb-3" placeholder="Service address" value={addr} onChange={e=>setAddr(e.target.value)}/>
-     <button className="btn w-full" disabled={!slot||!addr.trim()} onClick={()=>{onBook(sel,slot,addr);close()}}>Request booking</button></>}
-   </div></div>}
- </div>;
+function Auth({onAuth}){
+  const [mode,setMode]=useState('login'),[f,setF]=useState({name:'',email:'',password:'',role:'customer',businessName:'',serviceArea:AREAS[0]}),[err,setErr]=useState(''),[ok,setOk]=useState(''),[busy,setBusy]=useState(false);
+  const set=k=>e=>setF({...f,[k]:e.target.value});
+  const submit=async()=>{
+    setBusy(true);setErr('');setOk('');
+    try{
+      if(mode==='login'){
+        const d=await api('/api/auth/login',{method:'POST',body:{email:f.email,password:f.password}});
+        store.set('se_token',d.token);onAuth(d.user);
+      }else{
+        const body={name:f.name,email:f.email,password:f.password,role:f.role};
+        if(f.role==='provider'){body.businessName=f.businessName;body.serviceArea=f.serviceArea}
+        const d=await api('/api/auth/register',{method:'POST',body});
+        setOk(d.message);setMode('login');
+      }
+    }catch(e){setErr(e.message)}finally{setBusy(false)}
+  };
+  return <div className="min-h-screen flex items-center justify-center p-4"><div className="card p-6 w-full max-w-sm">
+    <div className="text-3xl font-bold text-center" style={{color:'var(--acc)'}}>ServeEase</div>
+    <p className="mut mt-1 mb-4 text-center">Discover. Book. Track. Review.</p>
+    <div className="flex gap-2 mb-4"><button className={`btn2 flex-1 ${mode==='login'?'on':''}`} onClick={()=>setMode('login')}>Login</button><button className={`btn2 flex-1 ${mode==='register'?'on':''}`} onClick={()=>setMode('register')}>Register</button></div>
+    <div className="space-y-2">
+      {mode==='register'&&<input className="in" placeholder="Full name" value={f.name} onChange={set('name')}/>}
+      <input className="in" type="email" placeholder="Email" value={f.email} onChange={set('email')}/>
+      <input className="in" type="password" placeholder="Password (min 8 characters)" value={f.password} onChange={set('password')}/>
+      {mode==='register'&&<select className="in" value={f.role} onChange={set('role')}><option value="customer">I am a customer</option><option value="provider">I am a service provider</option></select>}
+      {mode==='register'&&f.role==='provider'&&<><input className="in" placeholder="Business name" value={f.businessName} onChange={set('businessName')}/><select className="in" value={f.serviceArea} onChange={set('serviceArea')}>{AREAS.map(a=><option key={a}>{a}</option>)}</select></>}
+    </div>
+    {err&&<p className="text-red-500 text-sm mt-3">{err}</p>}{ok&&<p className="text-green-600 text-sm mt-3">{ok}</p>}
+    <button className="btn w-full mt-4" disabled={busy} onClick={submit}>{busy?'Please wait…':mode==='login'?'Login':'Create account'}</button>
+    {mode==='login'&&<div className="mt-4 text-xs mut"><div className="mb-1">Demo accounts (tap to fill):</div><div className="flex gap-2 flex-wrap">
+      <button className="btn2" onClick={()=>setF({...f,email:'priya@example.com',password:'Customer@123'})}>Customer</button>
+      <button className="btn2" onClick={()=>setF({...f,email:'ravi@example.com',password:'Provider@123'})}>Provider</button>
+      <button className="btn2" onClick={()=>setF({...f,email:'admin@serveease.com',password:'Admin@123'})}>Admin</button></div></div>}
+  </div></div>;
 }
 
-function Dashboard({user,providers,setProviders,bookings,move,sendFb,complaints,resolve,approve}){
- const pn=id=>providers.find(p=>p.id===id)?.name;
- const [ns,setNs]=useState('');
- const Hist=({b})=><details className="text-sm mut mt-2 w-full"><summary className="cursor-pointer">Status history</summary>{b.hist.map((h,i)=><div key={i}>{h.s} · {h.t} · {h.by}</div>)}</details>;
- if(user.role==='customer'){
-  const mine=bookings.filter(b=>b.cid===user.id);
-  return <div><h1 className="text-2xl font-bold mb-4">My bookings</h1>{mine.length===0?<Empty t="You have no bookings yet. Find a provider on the home page."/>:
-   <div className="space-y-3">{mine.map(b=><div key={b.id} className="card p-4 flex flex-wrap items-center gap-2">
-    <div className="flex-1 min-w-[200px]"><div className="font-semibold">{pn(b.pid)}</div><div className="text-sm mut">{b.slot} · {b.addr}</div></div><Badge s={b.status}/>
-    {['Requested','Accepted'].includes(b.status)&&<button className="btn2" onClick={()=>move(b.id,'Cancelled',user.name)}>Cancel</button>}
-    {b.status==='Completed'&&!b.review&&<Feedback b={b} kind="review" onSend={sendFb.review}/>}
-    {b.review&&<span className="text-sm mut">You rated ★ {b.review.r}</span>}
-    {b.status==='Completed'&&<Feedback b={b} kind="issue" onSend={sendFb.issue}/>}
-    <Hist b={b}/></div>)}</div>}</div>;
- }
- if(user.role==='provider'){
-  const me=providers.find(p=>p.id===user.id),mine=bookings.filter(b=>b.pid===user.id);
+function ProviderModal({p,user,onClose,onBooked}){
+  const {data,err,loading}=useLoad(()=>api('/api/providers/'+p.id),[p.id]);
+  const [svc,setSvc]=useState(null),[slot,setSlot]=useState(null),[addr,setAddr]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
+  const book=async()=>{
+    setBusy(true);setMsg('');
+    try{await api('/api/bookings',{method:'POST',body:{serviceId:svc,slotId:slot,address:addr}});onBooked()}
+    catch(e){setMsg(e.message)}finally{setBusy(false)}
+  };
+  return <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3" style={{background:'rgba(0,0,0,.55)'}} onClick={onClose}>
+    <div className="card p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+      <div className="flex justify-between"><h2 className="text-xl font-bold">{p.name}</h2><button onClick={onClose} aria-label="Close">✕</button></div>
+      <p className="mut text-sm mb-3">{p.area} · ★ {p.rating} ({p.reviewCount} reviews)</p>
+      {loading&&<p className="mut">Loading…</p>}<Err t={err}/>
+      {data&&<>
+        <div className="font-semibold mb-2">Choose a service</div>
+        <div className="space-y-2 mb-3">{data.services.map(s=><label key={s.id} className="card p-2 flex items-center gap-2 cursor-pointer"><input type="radio" name="svc" checked={svc===s.id} onChange={()=>setSvc(s.id)}/><span className="flex-1">{s.title}<span className="mut text-xs block">{s.category}</span></span><b>₹{s.price}</b></label>)}</div>
+        {user.role!=='customer'?<p className="mut text-sm">Log in as a customer to book.</p>:<>
+          <div className="font-semibold mb-2">Choose a slot</div>
+          {data.slots.length===0?<p className="mut text-sm mb-3">No open slots right now.</p>:<div className="flex flex-wrap gap-2 mb-3">{data.slots.map(s=><button key={s.id} disabled={s.booked} className={`btn2 ${slot===s.id?'on':''}`} onClick={()=>setSlot(s.id)}>{fmt(s.start)}{s.booked?' (booked)':''}</button>)}</div>}
+          <input className="in mb-3" placeholder="Service address" value={addr} onChange={e=>setAddr(e.target.value)}/>
+          {msg&&<p className="text-red-500 text-sm mb-2">{msg}</p>}
+          <button className="btn w-full" disabled={!svc||!slot||addr.trim().length<5||busy} onClick={book}>{busy?'Sending…':'Request booking (pay after service)'}</button></>}
+        {data.reviews.length>0&&<div className="mt-4"><div className="font-semibold mb-1">Recent reviews</div>{data.reviews.map((r,i)=><div key={i} className="text-sm mut">★ {r.rating} · {r.customer}{r.comment?` — ${r.comment}`:''}</div>)}</div>}
+      </>}
+    </div></div>;
+}
+
+function Discover({user,onBooked}){
+  const [q,setQ]=useState(''),[qq,setQq]=useState(''),[cat,setCat]=useState(''),[area,setArea]=useState(''),[pg,setPg]=useState(1),[sel,setSel]=useState(null);
+  useEffect(()=>{const t=setTimeout(()=>{setQq(q);setPg(1)},350);return()=>clearTimeout(t)},[q]);
+  const cats=useLoad(()=>api('/api/categories'),[]);
+  const {data,err,loading,reload}=useLoad(()=>api(`/api/providers?page=${pg}&limit=4&q=${encodeURIComponent(qq)}&area=${encodeURIComponent(area)}${cat?'&category='+cat:''}`),[pg,qq,cat,area]);
+  return <div>
+    <div className="rounded-2xl p-6 sm:p-10 mb-6" style={{background:'var(--acc)',color:'var(--on)'}}>
+      <h1 className="text-2xl sm:text-4xl font-bold">Trusted help, a few taps away</h1>
+      <p className="mt-2 opacity-90">Find electricians, plumbers, cleaners and appliance technicians near you.</p>
+      <input className="in mt-4 max-w-md" placeholder="Search providers by name" value={q} onChange={e=>setQ(e.target.value)}/></div>
+    <div className="flex flex-wrap gap-2 mb-3"><button className={`btn2 ${cat===''?'on':''}`} onClick={()=>{setCat('');setPg(1)}}>All</button>
+      {(cats.data||[]).map(c=><button key={c.id} className={`btn2 ${cat===c.id?'on':''}`} onClick={()=>{setCat(c.id);setPg(1)}}>{c.name}</button>)}</div>
+    <select className="in max-w-xs mb-5" value={area} onChange={e=>{setArea(e.target.value);setPg(1)}}><option value="">All areas</option>{AREAS.map(a=><option key={a}>{a}</option>)}</select>
+    <Err t={err} retry={reload}/>
+    {loading&&!data?<Wait/>:data&&(data.items.length===0?<Empty t="No providers match your search. Try another filter."/>:
+      <div className="grid sm:grid-cols-2 gap-4">{data.items.map(p=><div key={p.id} className="card p-4 flex flex-col gap-2">
+        <div className="flex justify-between gap-2"><div><div className="font-semibold">{p.name}</div><div className="text-sm mut">{p.categories.join(', ')} · {p.area}</div></div><div className="font-semibold">★ {p.rating}</div></div>
+        <div className="flex justify-between items-center mt-1"><span className="mut text-sm">From ₹{p.price} · pay after service</span><button className="btn" onClick={()=>setSel(p)}>View and book</button></div></div>)}</div>)}
+    {data&&<div className="flex items-center justify-center gap-3 mt-6"><button className="btn2" disabled={pg<=1} onClick={()=>setPg(pg-1)}>Previous</button><span className="mut text-sm">Page {data.page} of {data.pages}</span><button className="btn2" disabled={pg>=data.pages} onClick={()=>setPg(pg+1)}>Next</button></div>}
+    {sel&&<ProviderModal p={sel} user={user} onClose={()=>setSel(null)} onBooked={()=>{setSel(null);onBooked()}}/>}
+  </div>;
+}
+
+const Hist=({b})=><details className="text-sm mut mt-2 w-full"><summary className="cursor-pointer">Status history</summary>{b.history.map((h,i)=><div key={i}>{h.status} · {fmt(h.at)} · {h.by}</div>)}</details>;
+
+function CustomerDash({user}){
+  const {data,err,loading,reload}=useLoad(()=>api('/api/bookings'),[]);
+  const [msg,setMsg]=useState('');
+  const act=async fn=>{try{await fn();setMsg('');reload();return true}catch(e){setMsg(e.message);return false}};
+  return <div><h1 className="text-2xl font-bold mb-4">My bookings</h1><Err t={err||msg} retry={err&&reload}/>
+    {loading&&!data?<Wait/>:data&&(data.length===0?<Empty t="You have no bookings yet. Find a provider on the home page."/>:
+      <div className="space-y-3">{data.map(b=><div key={b.id} className="card p-4 flex flex-wrap items-center gap-2">
+        <div className="flex-1 min-w-[200px]"><div className="font-semibold">{b.providerName}</div><div className="text-sm mut">{b.serviceTitle} · ₹{b.price} · {fmt(b.slotStart)}</div><div className="text-sm mut">{b.address}</div></div><Badge s={b.status}/>
+        {['Requested','Accepted'].includes(b.status)&&<button className="btn2" onClick={()=>act(()=>api(`/api/bookings/${b.id}/status`,{method:'PATCH',body:{status:'Cancelled'}}))}>Cancel</button>}
+        {b.status==='Completed'&&!b.review&&<Feedback kind="review" onSend={(r,t)=>act(()=>api(`/api/bookings/${b.id}/review`,{method:'POST',body:{rating:r,comment:t||undefined}}))}/>}
+        {b.review&&<span className="text-sm mut">You rated ★ {b.review.rating}</span>}
+        {b.status==='Completed'&&<Feedback kind="issue" onSend={(r,t)=>act(()=>api('/api/complaints',{method:'POST',body:{bookingId:b.id,description:t}}))}/>}
+        <Hist b={b}/></div>)}</div>)}</div>;
+}
+
+function ProviderDash({user}){
+  const bk=useLoad(()=>api('/api/bookings'),[]),sv=useLoad(()=>api('/api/provider/services'),[]),sl=useLoad(()=>api('/api/provider/slots'),[]),cats=useLoad(()=>api('/api/categories'),[]);
+  const [msg,setMsg]=useState(''),[ns,setNs]=useState(''),[t,setT]=useState(''),[pr,setPr]=useState(''),[c,setC]=useState('');
+  const act=async(fn,re)=>{try{await fn();setMsg('');re.forEach(x=>x.reload())}catch(e){setMsg(e.message)}};
   const acts={Requested:[['Accept','Accepted'],['Reject','Rejected']],Accepted:[['Start work','In Progress'],['Cancel','Cancelled']],'In Progress':[['Mark completed','Completed']]};
-  return <div className="grid lg:grid-cols-3 gap-6"><div className="lg:col-span-2"><h1 className="text-2xl font-bold mb-4">Booking requests</h1>
-   {mine.length===0?<Empty t="No requests yet."/>:<div className="space-y-3">{mine.map(b=><div key={b.id} className="card p-4 flex flex-wrap items-center gap-2">
-    <div className="flex-1 min-w-[180px]"><div className="font-semibold">{CUST[b.cid]}</div><div className="text-sm mut">{b.slot} · {b.addr}</div></div><Badge s={b.status}/>
-    {(acts[b.status]||[]).map(([l,s])=><button key={s} className={s==='Accepted'||s==='In Progress'||s==='Completed'?'btn':'btn2'} onClick={()=>move(b.id,s,me.name)}>{l}</button>)}<Hist b={b}/></div>)}</div>}</div>
-   <div><h2 className="text-xl font-bold mb-4">My slots</h2><div className="card p-4"><div className="flex flex-wrap gap-2 mb-3">{me.slots.map(s=><span key={s} className="btn2">{s}</span>)}</div>
-    <input className="in mb-2" placeholder="e.g. 25 Dec, 10:00 AM" value={ns} onChange={e=>setNs(e.target.value)}/>
-    <button className="btn" disabled={!ns.trim()} onClick={()=>{setProviders(ps=>ps.map(p=>p.id===me.id?{...p,slots:[...p.slots,ns.trim()]}:p));setNs('')}}>Add slot</button></div></div></div>;
- }
- const pend=providers.filter(p=>!p.ok);
- return <div className="space-y-8"><section><h1 className="text-2xl font-bold mb-4">Provider approvals</h1>{pend.length===0?<Empty t="No providers are waiting for approval."/>:pend.map(p=>
-   <div key={p.id} className="card p-4 flex items-center justify-between gap-2"><div><div className="font-semibold">{p.name}</div><div className="text-sm mut">{p.cat} · {p.area}</div></div><button className="btn" onClick={()=>approve(p.id)}>Approve</button></div>)}</section>
-  <section><h2 className="text-xl font-bold mb-4">All bookings</h2><div className="card overflow-x-auto"><table className="w-full text-sm"><tbody>{bookings.map(b=><tr key={b.id} style={{borderBottom:'1px solid var(--line)'}}><td className="p-3">{CUST[b.cid]}</td><td className="p-3">{pn(b.pid)}</td><td className="p-3 whitespace-nowrap">{b.slot}</td><td className="p-3"><Badge s={b.status}/></td></tr>)}</tbody></table></div></section>
-  <section><h2 className="text-xl font-bold mb-4">Complaints</h2>{complaints.length===0?<Empty t="No complaints."/>:complaints.map(c=><div key={c.id} className="card p-4 mb-2 flex justify-between gap-2 items-center"><div><div className="text-sm mut">Booking {c.bid} · {CUST[c.cid]}</div>{c.text}</div>{c.done?<span className="text-green-600 font-semibold">Resolved</span>:<button className="btn" onClick={()=>resolve(c.id)}>Resolve</button>}</div>)}</section></div>;
+  const setStatus=(b,s)=>act(()=>api(`/api/bookings/${b.id}/status`,{method:'PATCH',body:{status:s,reason:s==='Cancelled'?'Cancelled by provider':undefined}}),[bk,sl]);
+  return <div>
+    {user.approval!=='Approved'&&<div className="card p-3 mb-4 text-amber-500 text-sm">Your account is {user.approval||'Pending'}. Customers will see you only after the admin approves it.</div>}
+    <Err t={msg||bk.err}/>
+    <div className="grid lg:grid-cols-3 gap-6"><div className="lg:col-span-2"><h1 className="text-2xl font-bold mb-4">Booking requests</h1>
+      {bk.loading&&!bk.data?<Wait/>:bk.data&&(bk.data.length===0?<Empty t="No requests yet."/>:<div className="space-y-3">{bk.data.map(b=><div key={b.id} className="card p-4 flex flex-wrap items-center gap-2">
+        <div className="flex-1 min-w-[180px]"><div className="font-semibold">{b.customerName}</div><div className="text-sm mut">{b.serviceTitle} · ₹{b.price} · {fmt(b.slotStart)}</div><div className="text-sm mut">{b.address}</div></div><Badge s={b.status}/>
+        {(acts[b.status]||[]).map(([l,s])=><button key={s} className={['Accepted','In Progress','Completed'].includes(s)?'btn':'btn2'} onClick={()=>setStatus(b,s)}>{l}</button>)}<Hist b={b}/></div>)}</div>)}</div>
+    <div className="space-y-6">
+      <div><h2 className="text-xl font-bold mb-3">My services</h2><div className="card p-4">
+        {(sv.data||[]).map(s=><div key={s.id} className="flex justify-between items-center gap-2 mb-2 text-sm"><span>{s.title} · {s.category} · ₹{s.price}</span><button className="btn2" onClick={()=>act(()=>api('/api/provider/services/'+s.id,{method:'DELETE'}),[sv])}>Remove</button></div>)}
+        {sv.data&&sv.data.length===0&&<p className="mut text-sm mb-2">Add a service so customers can book you.</p>}
+        <input className="in mb-2" placeholder="Service title" value={t} onChange={e=>setT(e.target.value)}/>
+        <input className="in mb-2" type="number" placeholder="Price in ₹" value={pr} onChange={e=>setPr(e.target.value)}/>
+        <select className="in mb-2" value={c} onChange={e=>setC(e.target.value)}><option value="">Category</option>{(cats.data||[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <button className="btn" disabled={!t.trim()||!pr||!c} onClick={()=>act(async()=>{await api('/api/provider/services',{method:'POST',body:{title:t,price:Number(pr),categoryId:Number(c)}});setT('');setPr('');setC('')},[sv])}>Add service</button></div></div>
+      <div><h2 className="text-xl font-bold mb-3">My slots (1 hour each)</h2><div className="card p-4">
+        <div className="space-y-2 mb-3 max-h-48 overflow-y-auto">{(sl.data||[]).map(s=><div key={s.id} className="flex justify-between items-center gap-2 text-sm"><span>{fmt(s.start)}{s.booked?' (booked)':''}</span>{!s.booked&&<button className="btn2" onClick={()=>act(()=>api('/api/provider/slots/'+s.id,{method:'DELETE'}),[sl])}>Close</button>}</div>)}{sl.data&&sl.data.length===0&&<p className="mut text-sm">No open slots.</p>}</div>
+        <input className="in mb-2" type="datetime-local" value={ns} onChange={e=>setNs(e.target.value)}/>
+        <button className="btn" disabled={!ns} onClick={()=>act(async()=>{await api('/api/provider/slots',{method:'POST',body:{start:new Date(ns).toISOString()}});setNs('')},[sl])}>Add slot</button></div></div>
+    </div></div></div>;
+}
+
+function AdminDash(){
+  const pv=useLoad(()=>api('/api/admin/providers?status=Pending'),[]),bk=useLoad(()=>api('/api/bookings'),[]),cp=useLoad(()=>api('/api/admin/complaints'),[]);
+  const [msg,setMsg]=useState('');
+  const act=async(fn,re)=>{try{await fn();setMsg('');re.reload()}catch(e){setMsg(e.message)}};
+  return <div className="space-y-8"><Err t={msg||pv.err}/>
+    <section><h1 className="text-2xl font-bold mb-4">Provider approvals</h1>{pv.loading&&!pv.data?<Wait/>:pv.data&&(pv.data.length===0?<Empty t="No providers are waiting for approval."/>:pv.data.map(p=>
+      <div key={p.id} className="card p-4 mb-2 flex items-center justify-between gap-2 flex-wrap"><div><div className="font-semibold">{p.name}</div><div className="text-sm mut">{p.area} · {p.owner} · {p.email}</div></div>
+        <div className="flex gap-2"><button className="btn" onClick={()=>act(()=>api('/api/admin/providers/'+p.id,{method:'PATCH',body:{status:'Approved'}}),pv)}>Approve</button><button className="btn2" onClick={()=>act(()=>api('/api/admin/providers/'+p.id,{method:'PATCH',body:{status:'Rejected'}}),pv)}>Reject</button></div></div>))}</section>
+    <section><h2 className="text-xl font-bold mb-4">All bookings</h2>{bk.data&&bk.data.length===0?<Empty t="No bookings yet."/>:<div className="card overflow-x-auto"><table className="w-full text-sm"><tbody>{(bk.data||[]).map(b=><tr key={b.id} style={{borderBottom:'1px solid var(--line)'}}><td className="p-3">{b.customerName}</td><td className="p-3">{b.providerName}</td><td className="p-3 whitespace-nowrap">{fmt(b.slotStart)}</td><td className="p-3"><Badge s={b.status}/></td></tr>)}</tbody></table></div>}</section>
+    <section><h2 className="text-xl font-bold mb-4">Complaints</h2>{cp.data&&cp.data.length===0?<Empty t="No complaints."/>:(cp.data||[]).map(c=><div key={c.id} className="card p-4 mb-2 flex justify-between gap-2 items-center flex-wrap"><div><div className="text-sm mut">Booking {c.bookingId} · {c.customerName}</div>{c.description}</div>{c.status==='Resolved'?<span className="text-green-600 font-semibold">Resolved</span>:<button className="btn" onClick={()=>act(()=>api('/api/admin/complaints/'+c.id,{method:'PATCH',body:{status:'Resolved'}}),cp)}>Resolve</button>}</div>)}</section></div>;
 }
 
 function App(){
- const [user,setUser]=useState(null),[providers,setProviders]=useState(P0),[bookings,setBookings]=useState(B0),[notes,setNotes]=useState([]),[complaints,setComplaints]=useState([]),[bell,setBell]=useState(false);
- const [route,setRoute]=useState(location.hash.slice(1)||'home');
- useEffect(()=>{const f=()=>setRoute(location.hash.slice(1)||'home');addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
- const go=r=>{location.hash=r;setRoute(r);setBell(false)};
- const note=(uid,text)=>setNotes(n=>[{id:Math.random(),uid,text,t:now(),read:false},...n]);
- const pn=id=>providers.find(p=>p.id===id)?.name;
- const book=(p,slot,addr)=>{const id='b'+(bookings.length+1);setBookings(b=>[...b,{id,cid:user.id,pid:p.id,slot,addr,status:'Requested',hist:[{s:'Requested',t:now(),by:user.name}]}]);note(p.id,`New booking request from ${user.name} for ${slot}`);go('dashboard')};
- const move=(id,to,by)=>{const b=bookings.find(x=>x.id===id);
-  setBookings(bs=>bs.map(x=>x.id===id?{...x,status:to,hist:[...x.hist,{s:to,t:now(),by}]}:(to==='Accepted'&&x.pid===b.pid&&x.slot===b.slot&&x.status==='Requested')?{...x,status:'Rejected',hist:[...x.hist,{s:'Rejected',t:now(),by:'System'}]}:x));
-  if(user.role==='provider') note(b.cid,`${pn(b.pid)} updated your booking to ${to}`); else note(b.pid,`${user.name} cancelled the booking for ${b.slot}`);
-  if(to==='Accepted') bookings.filter(x=>x.id!==id&&x.pid===b.pid&&x.slot===b.slot&&x.status==='Requested').forEach(x=>note(x.cid,`Your request with ${pn(x.pid)} was rejected because the slot is taken`))};
- const sendFb={review:(id,r,t)=>setBookings(bs=>bs.map(b=>b.id===id?{...b,review:{r,t}}:b)),issue:(id,r,t)=>setComplaints(c=>[...c,{id:Math.random(),bid:id,cid:user.id,text:t,done:false}])};
- if(!user) return <div className="min-h-screen flex items-center justify-center p-4"><div className="card p-6 w-full max-w-sm text-center">
-  <div className="text-3xl font-bold" style={{color:'var(--acc)'}}>ServeEase</div><p className="mut mt-1 mb-5">Discover. Book. Track. Review.</p>
-  <p className="text-sm mut mb-3">Demo login: choose a role</p>
-  <div className="space-y-2"><button className="btn w-full" onClick={()=>setUser({role:'customer',id:'c1',name:'Priya'})}>Continue as Customer</button>
-  <button className="btn2 w-full" onClick={()=>setUser({role:'provider',id:'p1',name:'Ravi Electricals'})}>Continue as Service Provider</button>
-  <button className="btn2 w-full" onClick={()=>setUser({role:'admin',id:'admin',name:'Admin'})}>Continue as Admin</button></div></div></div>;
- const mine=notes.filter(n=>n.uid===user.id),unread=mine.filter(n=>!n.read).length;
- return <div>
-  <header className="hd"><div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
-   <button className="font-bold text-xl mr-auto" style={{color:'var(--acc)'}} onClick={()=>go('home')}>ServeEase</button>
-   <button className={`btn2 ${route==='home'?'on':''}`} onClick={()=>go('home')}>Home</button>
-   <button className={`btn2 ${route==='dashboard'?'on':''}`} onClick={()=>go('dashboard')}>Dashboard</button>
-   <div className="relative"><button className="btn2" onClick={()=>{setBell(!bell);setNotes(n=>n.map(x=>x.uid===user.id?{...x,read:true}:x))}}>🔔{unread>0&&<b className="ml-1 text-red-500">{unread}</b>}</button>
-    {bell&&<div className="card absolute right-0 mt-2 w-72 max-h-80 overflow-y-auto p-2 z-30">{mine.length===0?<div className="p-3 mut text-sm">No notifications yet.</div>:mine.map(n=><div key={n.id} className="p-2 text-sm" style={{borderBottom:'1px solid var(--line)'}}>{n.text}<div className="mut text-xs">{n.t}</div></div>)}</div>}</div>
-   <span className="text-sm mut hidden sm:inline">{user.name} ({user.role})</span>
-   <button className="btn2" onClick={()=>{setUser(null);go('home')}}>Log out</button></div></header>
-  <main className="max-w-5xl mx-auto px-4 py-6">
-   {route==='dashboard'?<Dashboard {...{user,providers,setProviders,bookings,move,sendFb,complaints}} resolve={id=>setComplaints(c=>c.map(x=>x.id===id?{...x,done:true}:x))} approve={id=>setProviders(ps=>ps.map(p=>p.id===id?{...p,ok:true}:p))}/>:<Discover {...{providers,bookings,user}} onBook={book}/>}
-  </main></div>;
+  const [user,setUser]=useState(()=>{try{return JSON.parse(store.get('se_user'))}catch{return null}});
+  const [route,setRoute]=useState(location.hash.slice(1)||'home'),[notes,setNotes]=useState([]),[bell,setBell]=useState(false);
+  useEffect(()=>{const f=()=>setRoute(location.hash.slice(1)||'home');addEventListener('hashchange',f);return()=>removeEventListener('hashchange',f)},[]);
+  const go=r=>{location.hash=r;setRoute(r);setBell(false)};
+  const onAuth=u=>{store.set('se_user',JSON.stringify(u));setUser(u);go('home')};
+  useEffect(()=>{
+    if(!user)return;
+    api('/api/auth/me').then(onMe=>{store.set('se_user',JSON.stringify(onMe));setUser(onMe)}).catch(()=>{});
+    const f=()=>api('/api/notifications').then(setNotes).catch(()=>{});
+    f();const t=setInterval(f,30000);return()=>clearInterval(t);
+  },[user&&user.id]);
+  if(!user)return <Auth onAuth={onAuth}/>;
+  const unread=notes.filter(n=>!n.isRead).length;
+  const toggleBell=()=>{setBell(!bell);if(!bell&&unread)api('/api/notifications/read',{method:'PATCH'}).then(()=>setNotes(n=>n.map(x=>({...x,isRead:true})))).catch(()=>{})};
+  const logout=()=>{store.set('se_token',null);store.set('se_user',null);setUser(null);setNotes([])};
+  return <div>
+    <header className="hd"><div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3 flex-wrap">
+      <button className="font-bold text-xl mr-auto" style={{color:'var(--acc)'}} onClick={()=>go('home')}>ServeEase</button>
+      <button className={`btn2 ${route==='home'?'on':''}`} onClick={()=>go('home')}>Home</button>
+      <button className={`btn2 ${route==='dashboard'?'on':''}`} onClick={()=>go('dashboard')}>Dashboard</button>
+      <div className="relative"><button className="btn2" onClick={toggleBell}>🔔{unread>0&&<b className="ml-1 text-red-500">{unread}</b>}</button>
+        {bell&&<div className="card absolute right-0 mt-2 w-72 max-h-80 overflow-y-auto p-2 z-30">{notes.length===0?<div className="p-3 mut text-sm">No notifications yet.</div>:notes.map(n=><div key={n.id} className="p-2 text-sm" style={{borderBottom:'1px solid var(--line)'}}>{n.message}<div className="mut text-xs">{fmt(n.createdAt)}</div></div>)}</div>}</div>
+      <span className="text-sm mut hidden sm:inline">{user.name} ({user.role})</span>
+      <button className="btn2" onClick={logout}>Log out</button></div></header>
+    <main className="max-w-5xl mx-auto px-4 py-6">
+      {route==='dashboard'?(user.role==='customer'?<CustomerDash user={user}/>:user.role==='provider'?<ProviderDash user={user}/>:<AdminDash/>):<Discover user={user} onBooked={()=>go('dashboard')}/>}
+    </main></div>;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
